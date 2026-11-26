@@ -18,33 +18,23 @@ var legend_formats = {
 
 // builds the legend strip above the graph, one entry per series, showing the latest values
 function drawLegend() {
-    var html = "";
     var dataset = plot.getData();
+    var legend = $("#telemetry_graph .graph_legend").empty();
+    var altitude_data = (dataset.length) ? dataset[0].data : [];
+    var latest_ts = (altitude_data.length) ? altitude_data[altitude_data.length - 1][0] : 0;
     var i, j, series, format;
 
     for (i = 0; i < dataset.length; ++i) {
         series = dataset[i];
         format = legend_formats[series.key] || {name: series.key};
 
-        html += '<span class="series' + (plot_hidden_series[series.key] ? ' off' : '') + '" data-key="' + series.key + '" title="Click to hide/show">' +
-                '<i style="background:' + series.color + '"></i>' + format.name + ' <b></b> <small></small></span>';
-    }
+        legend.append('<span class="series' + (plot_hidden_series[series.key] ? ' off' : '') + '" data-key="' + series.key + '" title="Click to hide/show">' +
+                      '<i style="background:' + series.color + '"></i>' + format.name + ' <b></b> <small></small></span>');
 
-    $("#telemetry_graph .graph_legend").html(html);
-
-    if(dataset.length === 0) return;
-
-    // latest values, at the time of the last altitude data point
-    var altitude_data = dataset[0].data;
-    var latest_ts = (altitude_data.length) ? altitude_data[altitude_data.length - 1][0] : 0;
-
-    for (i = 0; i < dataset.length; ++i) {
-        series = dataset[i];
-
+        // latest value, at the time of the last altitude data point
         for (j = series.data.length - 1; j >= 0; j--) {
             if (series.data[j][0] <= latest_ts && series.data[j][1] !== null) break;
         }
-
         setLegendValue(i, series.key, (j >= 0) ? series.data[j][1] : null);
     }
 }
@@ -111,10 +101,9 @@ function updateLegend(pos) {
                     y = p1[1] + (p2[1] - p1[1]) * (pos.x - p1[0]) / (p2[0] - p1[0]);
                 }
 
-                y = ((p1 && p1[1] === null) || (p2 && p2[1] === null)) ? null : y;
+                y = ((p1 && p1[1] === null) || (p2 && p2[1] === null)) ? null : y.toFixed(2);
             }
         }
-
         setLegendValue(i, series.key, y);
     }
 

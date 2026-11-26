@@ -349,7 +349,12 @@ var plot_options = {
         mode: "x"
     },
     legend: {
-        show: false
+        show: false,
+        sorted: false,
+        position: 'nw',
+        noColumns: 1,
+        backgroundColor: null,
+        backgroundOpacity: 0
     },
     grid: {
         show: true,

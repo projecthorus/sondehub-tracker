@@ -868,7 +868,12 @@ header .search form input[type='submit'] {
         border-bottom: 1px solid #eee;
         font-size: 11px;
         white-space: nowrap;
-        overflow: hidden;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+    }
+    #telemetry_graph .graph_legend::-webkit-scrollbar {
+        display: none;
     }
     #telemetry_graph .graph_legend .series {
         margin-right: 10px;

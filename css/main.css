@@ -860,6 +860,36 @@ header .search form input[type='submit'] {
     #telemetry_graph .holder {
         border-left: 1px solid #ddd;
     }
+    #telemetry_graph .graph_legend {
+        height: 23px;
+        line-height: 23px;
+        padding: 0 5px;
+        border-left: 1px solid #ddd;
+        border-bottom: 1px solid #eee;
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    #telemetry_graph .graph_legend .series {
+        margin-right: 10px;
+        cursor: pointer;
+    }
+    #telemetry_graph .graph_legend .series i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        margin-right: 3px;
+        border-radius: 2px;
+    }
+    #telemetry_graph .graph_legend .series small {
+        color: #888;
+    }
+    #telemetry_graph .graph_legend .series.empty b {
+        color: #aaa;
+    }
+    #telemetry_graph .graph_legend .series.off {
+        opacity: 0.4;
+    }
     #telemetry_graph .graph_label {
         position: absolute;
         top: -26px;

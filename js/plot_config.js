@@ -2,16 +2,66 @@
 plot = $.plot(plot_holder, {}, plot_options);
 var updateLegendTimeout = null;
 var polyMarker = null;
+var plot_hidden_series = {};
+
+// short name, unit and decimal places shown in the graph legend for each field
+var legend_formats = {
+    'altitude':                   {name: 'Alt',  unit: 'm',   decimals: 0},
+    'pred.alt':                   {name: 'Pred', unit: 'm',   decimals: 0},
+    'batt':                       {name: 'Batt', unit: 'V',   decimals: 2},
+    'humidity':                   {name: 'RH',   unit: '%',   decimals: 1},
+    'pressure':                   {name: 'Pres', unit: 'hPa', decimals: 1},
+    'sats':                       {name: 'Sats', unit: '',    decimals: 0},
+    'temperature_external':       {name: 'Temp', unit: '°C',  decimals: 1},
+    'oif411_O3_partial_pressure': {name: 'O3',   unit: 'mPa', decimals: 2},
+};
+
+// builds the legend strip above the graph, one entry per series, showing the latest values
+function drawLegend() {
+    var html = "";
+    var dataset = plot.getData();
+    var i, j, series, format;
+
+    for (i = 0; i < dataset.length; ++i) {
+        series = dataset[i];
+        format = legend_formats[series.key] || {name: series.key};
+
+        html += '<span class="series' + (plot_hidden_series[series.key] ? ' off' : '') + '" data-key="' + series.key + '" title="Click to hide/show">' +
+                '<i style="background:' + series.color + '"></i>' + format.name + ' <b></b> <small></small></span>';
+    }
+
+    $("#telemetry_graph .graph_legend").html(html);
+
+    if(dataset.length === 0) return;
+
+    // latest values, at the time of the last altitude data point
+    var altitude_data = dataset[0].data;
+    var latest_ts = (altitude_data.length) ? altitude_data[altitude_data.length - 1][0] : 0;
+
+    for (i = 0; i < dataset.length; ++i) {
+        series = dataset[i];
+
+        for (j = series.data.length - 1; j >= 0; j--) {
+            if (series.data[j][0] <= latest_ts && series.data[j][1] !== null) break;
+        }
+
+        setLegendValue(i, series.key, (j >= 0) ? series.data[j][1] : null);
+    }
+}
+
+// sets the value of a legend entry
+function setLegendValue(i, key, value) {
+    var format = legend_formats[key] || {unit: '', decimals: 2};
+    var text = (value === null) ? "-" : Number(value).toLocaleString("us", {minimumFractionDigits: format.decimals, maximumFractionDigits: format.decimals});
+
+    var entry = $("#telemetry_graph .graph_legend .series").eq(i);
+    entry.toggleClass('empty', value === null);
+    entry.find('b').text(text);
+    entry.find('small').text(format.unit);
+}
 
 // updates legend with extrapolated values under the mouse position
 function updateLegend(pos) {
-    var legend = $(plot_holder + " .legendLabel");
-    $(plot_holder + " .legend table").css({'background-color':"rgba(255,255,255,0.9)","pointer-events":"none"});
-    legend.each(function() {
-        $(this).css({'padding-left':'3px'});
-    });
-
-
     var i, j, ij, pij, dataset = plot.getData();
     var outside = false;
     //var axes = plot.getAxes();
@@ -61,10 +111,11 @@ function updateLegend(pos) {
                     y = p1[1] + (p2[1] - p1[1]) * (pos.x - p1[0]) / (p2[0] - p1[0]);
                 }
 
-                y = ((p1 && p1[1] === null) || (p2 && p2[1] === null)) ? null : y.toFixed(2);
+                y = ((p1 && p1[1] === null) || (p2 && p2[1] === null)) ? null : y;
             }
         }
-        legend.eq(i).text(series.label.replace(/=.*/, "= " + y));
+
+        setLegendValue(i, series.key, y);
     }
 
     if(follow_vehicle !== null && vehicles[follow_vehicle].positions.length) {
@@ -131,6 +182,14 @@ $(plot_holder).bind("plothover",  function (event, pos, item) {
         updateLegend(pos);
         updateLegendTimeout = setTimeout(function() { updateLegendTimeout = null; }, 40);
     }
+});
+
+// clicking a legend entry hides/shows that series
+$("#telemetry_graph").on("click", ".graph_legend .series", function () {
+    var key = $(this).data("key");
+    plot_hidden_series[key] = !plot_hidden_series[key];
+
+    updateGraph(follow_vehicle, false);
 });
 
 // double click on the plot clears selection
